@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; img-src * data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>FlipRadar - panel</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#16181d;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;
+--ok:#15803d;--okbg:#dcfce7;--err:#b91c1c;--errbg:#fee2e2;--warn:#a16207;--warnbg:#fef3c7;--mute:#4b5563;--mutebg:#e5e7eb;--info:#1d4ed8;--infobg:#dbeafe}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--text:#e8eaee;--muted:#9aa1ad;--line:#2a2f38;--accent:#60a5fa;
+--ok:#86efac;--okbg:#14301f;--err:#fca5a5;--errbg:#3a1717;--warn:#fcd34d;--warnbg:#35290c;--mute:#cbd0d8;--mutebg:#2a2f38;--info:#93c5fd;--infobg:#172544}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--accent)}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .in{max-width:1100px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:18px;padding:12px 12px 12px 0}
+nav a{display:inline-block;padding:14px 12px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a.on,nav a:hover{color:var(--text);border-bottom-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:4px 0 16px}h2{font-size:17px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile .n{font-size:28px;font-weight:800}.tile .l{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tr:last-child td{border-bottom:0}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-error,.b-failed{background:var(--errbg);color:var(--err)}
+.b-skipped,.b-partial{background:var(--warnbg);color:var(--warn)}.b-none,.b-off{background:var(--mutebg);color:var(--mute)}
+.b-running{background:var(--infobg);color:var(--info)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:var(--err)}.btn.sm{padding:4px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.flash{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-weight:600}
+.flash.ok{background:var(--okbg);color:var(--ok)}.flash.err{background:var(--errbg);color:var(--err)}
+.warnbox{background:var(--warnbg);color:var(--warn);padding:10px 14px;border-radius:8px;margin-bottom:10px}
+label{display:block;font-weight:600;margin:12px 0 4px}label.inline{display:inline-flex;gap:6px;align-items:center;font-weight:500;margin:4px 14px 4px 0}
+input[type=text],input[type=password],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+select{width:auto}
+textarea{min-height:90px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.hint{color:var(--muted);font-size:13px;margin-top:3px}
+.cols{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.thumb{width:56px;height:56px;object-fit:cover;border-radius:6px;background:var(--mutebg);display:block}
+.scroll{overflow-x:auto}
+ol{padding-left:20px}li{margin:4px 0}
+code{background:var(--mutebg);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><div class="in"><span class="brand">FlipRadar</span>
+<nav id="nav">
+<a href="#/" data-r="/">Panel</a><a href="#/filters" data-r="/filters">Filtry</a><a href="#/offers" data-r="/offers">Oferty</a>
+<a href="#/runs" data-r="/runs">Historia</a><a href="#/settings" data-r="/settings">Ustawienia</a><a href="#/setup" data-r="/setup">Połączenie</a>
+</nav></div></header>
+<main id="app"></main>
+
+<script>
+"use strict";
+
+const PLATFORMS = { olx: "OLX", allegro: "Allegro", allegro_lokalnie: "Allegro Lokalnie", vinted: "Vinted" };
+const STATES = { new: "nowy", used: "używany", damaged: "uszkodzony" };
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+
+/* ---------- storage ---------- */
+const store = {
+  get repo() { return localStorage.getItem("flipradar.repo") || ""; },
+  get token() { return localStorage.getItem("flipradar.token") || ""; },
+  set(repo, token) { localStorage.setItem("flipradar.repo", repo); localStorage.setItem("flipradar.token", token); },
+  clear() { localStorage.removeItem("flipradar.repo"); localStorage.removeItem("flipradar.token"); defaultBranch = null; },
+};
+
+/* ---------- GitHub API ---------- */
+class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
+
+function explain(status, msg) {
+  if (status === 401) return "Token jest nieprawidłowy lub wygasł. Utwórz nowy w zakładce Połączenie.";
+  if (status === 403) return `Brak uprawnień lub limit zapytań (${msg}). Token potrzebuje: Contents - Read and write oraz Actions - Read and write.`;
+  if (status === 404) return "Nie znaleziono. Sprawdź nazwę repozytorium i czy token ma do niego dostęp.";
+  if (status === 409 || status === 422) return `Konflikt zapisu (${msg}). Odśwież stronę i spróbuj ponownie.`;
+  return `Błąd GitHub (${status}): ${msg}`;
+}
+
+async function gh(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch("https://api.github.com" + path, {
+      method: opts.method || "GET",
+      headers: {
+        Authorization: "Bearer " + store.token,
+        Accept: opts.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        ...(opts.body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: "no-store",
+    });
+  } catch (e) {
+    throw new ApiError(0, "Brak połączenia z GitHubem. Sprawdź internet.");
+  }
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { msg = (await res.json()).message || msg; } catch (e) { /* ignore */ }
+    throw new ApiError(res.status, explain(res.status, msg));
+  }
+  if (res.status === 204) return null;
+  return opts.raw ? res.text() : res.json();
+}
+
+function b64decode(b64) {
+  const bin = atob(b64.replace(/\n/g, ""));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+function b64encode(str) {
+  let bin = "";
+  for (const b of new TextEncoder().encode(str)) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+let defaultBranch = null;
+async function getDefaultBranch() {
+  if (!defaultBranch) defaultBranch = (await gh(`/repos/${store.repo}`)).default_branch;
+  return defaultBranch;
+}
+
+async function loadConfig() {
+  const branch = await getDefaultBranch();
+  const f = await gh(`/repos/${store.repo}/contents/config.json?ref=${encodeURIComponent(branch)}`);
+  return { data: JSON.parse(b64decode(f.content)), sha: f.sha, branch };
+}
+
+async function mutateConfig(fn, message) {
+  const { data, sha, branch } = await loadConfig();
+  fn(data);
+  await gh(`/repos/${store.repo}/contents/config.json`, {
+    method: "PUT",
+    body: { message, content: b64encode(JSON.stringify(data, null, 2) + "\n"), sha, branch },
+  });
+}
+
+async function loadStatus() {
+  try {
+    return JSON.parse(await gh(`/repos/${store.repo}/contents/status.json?ref=state`, { raw: true }));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+async function dispatchRun() {
+  const branch = await getDefaultBranch();
+  await gh(`/repos/${store.repo}/actions/workflows/flipradar.yml/dispatches`, { method: "POST", body: { ref: branch } });
+}
+
+/* ---------- formatting ---------- */
+function fmt(iso) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  return isNaN(d) ? "-" : d.toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+function ago(iso) {
+  if (!iso) return "nigdy";
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "przed chwilą";
+  if (s < 3600) return `${Math.floor(s / 60)} min temu`;
+  if (s < 86400) return `${Math.floor(s / 3600)} godz. temu`;
+  return `${Math.floor(s / 86400)} dni temu`;
+}
+function money(price, currency) {
+  if (price === null || price === undefined) return "brak ceny";
+  const n = Number.isInteger(price) ? String(price) : price.toFixed(2);
+  const [int, dec] = n.split(".");
+  const spaced = int.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  return `${spaced}${dec ? "," + dec : ""} ${!currency || currency === "PLN" ? "zł" : currency}`;
+}
+const BADGES = { ok: "OK", error: "Błąd", skipped: "Pominięte", failed: "Błąd", partial: "Częściowo", running: "W toku", off: "Wyłączony", none: "Brak danych" };
+function badge(state) {
+  const k = state || "none";
+  return `<span class="badge b-${esc(k)}">${esc(BADGES[k] || k)}</span>`;
+}
+
+/* ---------- form <-> config ---------- */
+const lines = (t) => (t || "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+function num(t, label) {
+  const s = (t || "").trim().replace(",", ".").replace(/\s/g, "");
+  if (!s) return null;
+  const v = Number(s);
+  if (!Number.isFinite(v) || v < 0) throw new Error(`${label} musi być nieujemną liczbą.`);
+  return v;
+}
+
+function filterFromForm(fd) {
+  const name = (fd.get("name") || "").trim();
+  if (!name) throw new Error("Podaj nazwę filtra.");
+  const platforms = fd.getAll("platforms").filter((p) => p in PLATFORMS);
+  if (!platforms.length) throw new Error("Wybierz co najmniej jedną platformę.");
+  const allegro_params = {};
+  for (const line of lines(fd.get("allegro_params"))) {
+    const i = line.indexOf("=");
+    if (i < 1) throw new Error(`Parametr Allegro "${line}" musi mieć postać klucz=wartość.`);
+    allegro_params[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  const urls = {};
+  for (const p of Object.keys(PLATFORMS)) {
+    const list = lines(fd.get("urls_" + p));
+    for (const u of list) if (!/^https?:\/\//i.test(u)) throw new Error(`URL "${u}" musi zaczynać się od http:// lub https://.`);
+    if (list.length) urls[p] = list;
+  }
+  const keywords = lines(fd.get("keywords"));
+  if (!keywords.length && !Object.keys(urls).length) throw new Error("Podaj słowa kluczowe lub URL-e wyszukiwania.");
+  const min = num(fd.get("price_min"), "Cena minimalna");
+  const max = num(fd.get("price_max"), "Cena maksymalna");
+  if (min !== null && max !== null && min > max) throw new Error("Cena minimalna jest większa od maksymalnej.");
+  return {
+    name,
+    enabled: fd.has("enabled"),
+    platforms,
+    keywords,
+    exclude: lines(fd.get("exclude")),
+    price: { min, max },
+    condition_keywords: lines(fd.get("condition_keywords")),
+    require_condition_keywords: fd.has("require_condition_keywords"),
+    states: fd.getAll("states").filter((s) => s in STATES),
+    urls,
+    allegro_params,
+  };
+}
+
+function valuesFromRaw(f) {
+  f = f || { enabled: true, platforms: Object.keys(PLATFORMS) };
+  const price = f.price || {};
+  const urls = f.urls || {};
+  return {
+    name: f.name || "",
+    enabled: f.enabled !== false,
+    platforms: f.platforms || Object.keys(PLATFORMS),
+    keywords: (f.keywords || []).join("\n"),
+    exclude: (f.exclude || []).join("\n"),
+    price_min: price.min ?? "",
+    price_max: price.max ?? "",
+    condition_keywords: (f.condition_keywords || []).join("\n"),
+    require: !!f.require_condition_keywords,
+    states: f.states || [],
+    urls: Object.fromEntries(Object.keys(PLATFORMS).map((p) => [p, (urls[p] || []).join("\n")])),
+    allegro_params: Object.entries(f.allegro_params || {}).map(([k, v]) => `${k}=${v}`).join("\n"),
+  };
+}
+
+/* ---------- views ---------- */
+let flash = null;
+const takeFlash = () => {
+  const f = flash; flash = null;
+  if (!f) return "";
+  return (f.ok ? `<div class="flash ok">${esc(f.ok)}</div>` : "") + (f.err ? `<div class="flash err">${esc(f.err)}</div>` : "");
+};
+
+function viewSetup() {
+  return `<h1>Połączenie z GitHubem</h1>
+<div class="card"><p>Panel nie ma własnego serwera. Czyta i zapisuje dane bezpośrednio w Twoim repozytorium na GitHubie, używając tokenu, który zapisuje <b>tylko w tej przeglądarce</b>.</p>
+<ol>
+<li>Wejdź na <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>.</li>
+<li><b>Repository access</b>: Only select repositories, wybierz repozytorium z FlipRadarem.</li>
+<li><b>Permissions → Repository permissions</b>: <code>Contents</code> = Read and write, <code>Actions</code> = Read and write.</li>
+<li>Utwórz token, skopiuj go i wklej poniżej.</li></ol></div>
+<form class="card" data-form="setup">
+<div class="formerr"></div>
+<label>Repozytorium (właściciel/nazwa)</label><input type="text" name="repo" value="${esc(store.repo)}" placeholder="jan-kowalski/flipradar" autocomplete="off">
+<label>Token dostępu</label><input type="password" name="token" value="${esc(store.token)}" autocomplete="off">
+<div class="hint">Token daje dostęp tylko do wskazanego repozytorium. Nie udostępniaj tej przeglądarki ani strony innym osobom.</div>
+<div class="row" style="margin-top:14px"><button class="btn primary">Połącz</button>
+${store.token ? '<button type="button" class="btn danger" data-action="disconnect">Rozłącz i usuń token</button>' : ""}</div></form>`;
+}
+
+function platformHealth(cfg, status) {
+  const enabled = (cfg.filters || []).filter((f) => f.enabled !== false);
+  const sources = (status && status.sources) || [];
+  const used = [...new Set(enabled.flatMap((f) => f.platforms || []))];
+  return used.map((p) => {
+    const rows = sources.filter((s) => s.platform === p && enabled.some((f) => f.name === s.filter_name));
+    const bad = rows.find((r) => r.state === "error") || rows.find((r) => r.state === "skipped");
+    const last = rows.map((r) => r.last_run_at).filter(Boolean).sort().pop() || null;
+    return { label: PLATFORMS[p], state: rows.length ? (bad ? bad.state : "ok") : null, message: bad ? bad.message : "", last };
+  });
+}
+
+async function viewDashboard() {
+  const [{ data: cfg }, status] = await Promise.all([loadConfig(), loadStatus()]);
+  const filters = cfg.filters || [];
+  const enabled = filters.filter((f) => f.enabled !== false);
+  const paused = !!(cfg.settings && cfg.settings.paused);
+  const runs = (status && status.runs) || [];
+  const last = runs[0];
+  const counts = (status && status.counts) || { day: 0, week: 0, total: 0, seeded: 0 };
+
+  let warnings = "";
+  if (!status) warnings += `<div class="warnbox">Brak danych o uruchomieniach. Kliknij „Sprawdź teraz”, a po 1-3 minutach odśwież stronę.</div>`;
+  else if (!paused && Date.now() - new Date(status.generated_at).getTime() > 3 * 3600 * 1000)
+    warnings += `<div class="warnbox">Ostatnie dane są sprzed ${esc(ago(status.generated_at))}. Sprawdź zakładkę Actions w repozytorium (harmonogram mógł zostać wyłączony po 60 dniach bez aktywności).</div>`;
+  if (!enabled.length) warnings += `<div class="warnbox">Brak aktywnych filtrów. Dodaj pierwszy w zakładce Filtry.</div>`;
+
+  const state = paused ? '<span class="badge b-skipped">Wstrzymany</span>' : '<span class="badge b-ok">Działa</span>';
+  const lastTxt = last
+    ? `${badge(last.status)} <span class="muted small">${esc(ago(last.started_at))} (${esc(fmt(last.started_at))})</span>${last.message ? `<div class="small muted">${esc(last.message)}</div>` : ""}`
+    : '<span class="muted">brak danych</span>';
+
+  const plat = platformHealth(cfg, status)
+    .map((p) => `<tr><td><b>${esc(p.label)}</b></td><td>${badge(p.state)}</td><td class="muted small">${p.last ? esc(ago(p.last)) : "-"}</td><td class="small">${esc(p.message || "")}</td></tr>`)
+    .join("") || '<tr><td colspan="4" class="muted">Brak aktywnych filtrów.</td></tr>';
+
+  const alerts = (status && status.alerts_by_filter) || {};
+  const filt = filters
+    .map((f, i) => {
+      const chips = (f.platforms || [])
+        .map((p) => {
+          const s = ((status && status.sources) || []).find((x) => x.filter_name === f.name && x.platform === p);
+          return `<span style="margin-right:8px">${esc(PLATFORMS[p])} ${badge(s ? s.state : null)}${s ? ` <span class="muted small">${s.matched}/${s.found}</span>` : ""}</span>`;
+        })
+        .join("");
+      return `<tr><td><a href="#/filters/${i}"><b>${esc(f.name)}</b></a></td><td>${f.enabled === false ? badge("off") : badge("ok")}</td><td>${chips}</td><td>${alerts[f.name] || 0}</td></tr>`;
+    })
+    .join("") || '<tr><td colspan="4" class="muted">Brak filtrów.</td></tr>';
+
+  const recent = runs.slice(0, 5)
+    .map((r) => `<tr><td>${esc(fmt(r.started_at))}</td><td>${badge(r.status)}</td><td>${r.new_count}</td><td class="small muted">${esc(r.trigger || "")}</td></tr>`)
+    .join("") || '<tr><td colspan="4" class="muted">Brak uruchomień.</td></tr>';
+
+  return `<h1>Panel</h1>${warnings}
+<div class="card"><div class="row" style="justify-content:space-between">
+<div><h2 style="margin:0">Status: ${state}</h2>
+<div style="margin-top:6px">Ostatnie sprawdzenie: ${lastTxt}</div>
+<div class="small muted" style="margin-top:6px">Dane z ${status ? esc(fmt(status.generated_at)) : "-"}. Harmonogram działa na GitHub Actions (patrz plik <code>flipradar.yml</code>).</div></div>
+<div class="row"><button class="btn primary" data-action="run-now">Sprawdź teraz</button>
+<button class="btn" data-action="pause">${paused ? "Wznów" : "Wstrzymaj"}</button>
+<button class="btn" data-action="reload">Odśwież</button>
+<a class="btn" target="_blank" rel="noopener noreferrer" href="https://github.com/${esc(store.repo)}/actions">Actions</a></div></div></div>
+<div class="grid">
+<div class="tile"><div class="n">${enabled.length}</div><div class="l">aktywne filtry</div></div>
+<div class="tile"><div class="n">${counts.day}</div><div class="l">alertów w 24 h</div></div>
+<div class="tile"><div class="n">${counts.week}</div><div class="l">alertów w 7 dni</div></div>
+<div class="tile"><div class="n">${counts.total}</div><div class="l">alertów łącznie</div></div></div>
+<div class="card scroll"><h2>Platformy</h2><table><tr><th>Platforma</th><th>Status</th><th>Ostatnio</th><th>Szczegóły</th></tr>${plat}</table></div>
+<div class="card scroll"><h2>Filtry</h2><table><tr><th>Filtr</th><th>Stan</th><th>Platformy (pasuje/pobrano)</th><th>Alertów</th></tr>${filt}</table></div>
+<div class="card"><h2>Ostatnie uruchomienia</h2><table><tr><th>Start</th><th>Wynik</th><th>Nowe</th><th>Źródło</th></tr>${recent}</table>
+<div style="margin-top:8px"><a href="#/runs">Cała historia</a></div></div>`;
+}
+
+async function viewFilters() {
+  const [{ data: cfg }, status] = await Promise.all([loadConfig(), loadStatus()]);
+  const alerts = (status && status.alerts_by_filter) || {};
+  const rows = (cfg.filters || [])
+    .map((f, i) => {
+      const p = f.price || {};
+      const price = [p.min != null ? `od ${p.min}` : "", p.max != null ? `do ${p.max} zł` : ""].filter(Boolean).join(" ") || "dowolna";
+      return `<tr><td><b>${esc(f.name)}</b><div class="small muted">${esc((f.keywords || []).join(", ") || "(tylko URL-e)")}</div></td>
+<td>${f.enabled === false ? badge("off") : badge("ok")}</td>
+<td class="small">${esc((f.platforms || []).map((x) => PLATFORMS[x]).join(", "))}<div class="muted">cena: ${esc(price)}</div></td>
+<td>${alerts[f.name] || 0}</td>
+<td><div class="row"><a class="btn sm" href="#/filters/${i}">Edytuj</a>
+<button class="btn sm" data-action="toggle" data-i="${i}">${f.enabled === false ? "Włącz" : "Wyłącz"}</button>
+<button class="btn sm danger" data-action="delete" data-i="${i}" data-name="${esc(f.name)}">Usuń</button></div></td></tr>`;
+    })
+    .join("") || '<tr><td colspan="5" class="muted">Brak filtrów.</td></tr>';
+  return `<div class="row" style="justify-content:space-between"><h1>Filtry</h1><a class="btn primary" href="#/filters/new">+ Nowy filtr</a></div>
+<div class="card scroll"><table><tr><th>Filtr</th><th>Stan</th><th>Platformy</th><th>Alertów</th><th></th></tr>${rows}</table></div>
+<div class="small muted">Zmiany są zapisywane jako commit w <code>config.json</code> i działają od następnego uruchomienia na GitHub Actions.</div>`;
+}
+
+async function viewFilterForm(index) {
+  let raw = null;
+  if (index !== null) {
+    const { data } = await loadConfig();
+    raw = (data.filters || [])[index];
+    if (!raw) throw new Error("Taki filtr nie istnieje.");
+  }
+  const v = valuesFromRaw(raw);
+  const chk = (c) => (c ? " checked" : "");
+  const plats = Object.keys(PLATFORMS).map((p) => `<label class="inline"><input type="checkbox" name="platforms" value="${p}"${chk(v.platforms.includes(p))}> ${esc(PLATFORMS[p])}</label>`).join("");
+  const states = Object.keys(STATES).map((s) => `<label class="inline"><input type="checkbox" name="states" value="${s}"${chk(v.states.includes(s))}> ${esc(STATES[s])}</label>`).join("");
+  const urlFields = Object.keys(PLATFORMS).filter((p) => p !== "allegro").map((p) =>
+    `<label>URL-e wyszukiwania - ${esc(PLATFORMS[p])}</label><textarea name="urls_${p}" style="min-height:56px" placeholder="opcjonalnie, jeden adres na linię">${esc(v.urls[p])}</textarea>`).join("");
+  return `<h1>${index === null ? "Nowy filtr" : "Edycja filtra"}</h1>
+<form data-form="filter" data-i="${index === null ? "" : index}">
+<div class="formerr"></div>
+<div class="card"><label>Nazwa filtra</label><input type="text" name="name" value="${esc(v.name)}">
+<div class="hint">Trafia do tematu maila, np. „iPhone 12 mini”. Musi być unikalna.</div>
+<label class="inline" style="margin-top:12px"><input type="checkbox" name="enabled"${chk(v.enabled)}> Filtr aktywny</label>
+<label>Platformy</label><div>${plats}</div></div>
+<div class="card"><h2>Co szukać</h2><div class="cols"><div>
+<label>Słowa kluczowe (modele)</label><textarea name="keywords" placeholder="iphone 12 mini&#10;iphone 14 plus">${esc(v.keywords)}</textarea>
+<div class="hint">Jedna fraza na linię. Tytuł musi zawierać całą frazę.</div></div><div>
+<label>Wykluczenia (w tytule)</label><textarea name="exclude" placeholder="etui&#10;szkł&#10;pudełk">${esc(v.exclude)}</textarea>
+<div class="hint">Jedno słowo na linię, dopasowanie po początku słowa (szkł = szkło, szkła).</div></div></div>
+<div class="cols"><div><label>Cena minimalna (zł)</label><input type="text" name="price_min" value="${esc(v.price_min)}" inputmode="decimal"></div>
+<div><label>Cena maksymalna (zł)</label><input type="text" name="price_max" value="${esc(v.price_max)}" inputmode="decimal"></div></div></div>
+<div class="card"><h2>Stan</h2><label>Słowa sugerujące stan / uszkodzenie</label>
+<textarea name="condition_keywords" placeholder="zbit&#10;pęknięt&#10;uszkodz&#10;bateri">${esc(v.condition_keywords)}</textarea>
+<div class="hint">Szukane w tytule i opisie (opis tylko na OLX), po początku słowa. Pokazywane w mailu jako „Dopasowano”.</div>
+<label class="inline" style="margin-top:10px"><input type="checkbox" name="require_condition_keywords"${chk(v.require)}> Wymagaj co najmniej jednego z tych słów</label>
+<label>Stan podany przez platformę (opcjonalnie)</label><div>${states}</div>
+<div class="hint">Nic nie zaznaczone = bez ograniczeń.</div></div>
+<div class="card"><h2>Zaawansowane</h2>${urlFields}
+<div class="hint">Własny adres wyszukiwania zastępuje słowa kluczowe na danej platformie. Dla Allegro (API) adresy nie są używane.</div>
+<label>Dodatkowe parametry Allegro</label><textarea name="allegro_params" style="min-height:56px" placeholder="category.id=165">${esc(v.allegro_params)}</textarea>
+<div class="hint">klucz=wartość, jedna para na linię.</div></div>
+<div class="row"><button class="btn primary">Zapisz filtr</button><a class="btn" href="#/filters">Anuluj</a></div></form>`;
+}
+
+let offerFilter = { filter: "", platform: "" };
+async function viewOffers() {
+  const status = await loadStatus();
+  if (!status) return `<h1>Znalezione oferty</h1><div class="warnbox">Brak danych. Uruchom sprawdzanie w zakładce Panel.</div>`;
+  const all = status.offers || [];
+  const names = [...new Set(all.map((o) => o.filter_name))];
+  const list = all.filter((o) => (!offerFilter.filter || o.filter_name === offerFilter.filter) && (!offerFilter.platform || o.platform === offerFilter.platform));
+  const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`;
+  const rows = list.map((o) => `<tr><td>${o.image ? `<img class="thumb" src="${esc(safeUrl(o.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="thumb"></div>'}</td>
+<td><a href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener noreferrer">${esc(o.title || "(bez tytułu)")}</a>
+${o.matched ? `<div class="small muted">Dopasowano: ${esc(o.matched)}</div>` : ""}<div class="small muted">${esc(o.filter_name || "")}</div></td>
+<td><b>${esc(money(o.price, o.currency))}</b></td><td>${esc(PLATFORMS[o.platform] || o.platform)}</td><td class="small muted">${esc(fmt(o.first_seen))}</td></tr>`).join("")
+    || '<tr><td colspan="5" class="muted">Brak ofert.</td></tr>';
+  return `<h1>Znalezione oferty</h1>
+<div class="card row"><select data-action="offers-filter" data-key="filter">${opt("", "wszystkie filtry", offerFilter.filter)}${names.map((n) => opt(n, n, offerFilter.filter)).join("")}</select>
+<select data-action="offers-filter" data-key="platform">${opt("", "wszystkie platformy", offerFilter.platform)}${Object.keys(PLATFORMS).map((p) => opt(p, PLATFORMS[p], offerFilter.platform)).join("")}</select>
+<span class="muted small">Pokazuję ostatnie ${all.length} ofert, na które wysłano alert.</span></div>
+<div class="card scroll"><table><tr><th></th><th>Ogłoszenie</th><th>Cena</th><th>Platforma</th><th>Znaleziono</th></tr>${rows}</table></div>`;
+}
+
+async function viewRuns() {
+  const [{ data: cfg }, status] = await Promise.all([loadConfig(), loadStatus()]);
+  if (!status) return `<h1>Historia</h1><div class="warnbox">Brak danych.</div>`;
+  const names = new Set((cfg.filters || []).map((f) => f.name));
+  const src = (status.sources || []).filter((s) => names.has(s.filter_name)).map((s) =>
+    `<tr><td>${esc(s.filter_name)}</td><td>${esc(PLATFORMS[s.platform] || s.platform)}</td><td>${badge(s.state)}</td><td>${s.matched}/${s.found}</td>
+<td class="small muted">${esc(fmt(s.last_run_at))}</td><td class="small muted">${esc(fmt(s.last_ok_at))}</td><td class="small">${esc(s.message || "")}</td></tr>`).join("")
+    || '<tr><td colspan="7" class="muted">Brak danych.</td></tr>';
+  const runs = (status.runs || []).map((r) =>
+    `<tr><td>${esc(fmt(r.started_at))}</td><td>${badge(r.status)}</td><td>${r.new_count}</td><td>${r.seeded_count}</td><td class="small muted">${esc(r.trigger || "")}</td><td class="small">${esc(r.message || "")}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted">Brak uruchomień.</td></tr>';
+  return `<h1>Historia</h1>
+<div class="card scroll"><h2>Status źródeł (ostatni cykl)</h2><table><tr><th>Filtr</th><th>Platforma</th><th>Status</th><th>Pasuje/pobrano</th><th>Ostatnio</th><th>Ostatni sukces</th><th>Komunikat</th></tr>${src}</table></div>
+<div class="card scroll"><h2>Uruchomienia (ostatnie 30)</h2><table><tr><th>Start</th><th>Wynik</th><th>Nowe</th><th>Zasiane</th><th>Źródło</th><th>Komunikat</th></tr>${runs}</table></div>`;
+}
+
+async function viewSettings() {
+  const { data } = await loadConfig();
+  const s = data.settings || {};
+  const jit = s.jitter_seconds || [1.5, 4.0];
+  const val = (k, d) => esc(s[k] ?? d);
+  return `<h1>Ustawienia</h1>
+<form class="card" data-form="settings"><div class="formerr"></div>
+<div class="cols"><div><label>Prefiks tematu maila</label><input type="text" name="subject_prefix" value="${val("subject_prefix", "[Alert Telefon]")}"></div>
+<div><label>Domena Vinted</label><input type="text" name="vinted_domain" value="${val("vinted_domain", "vinted.pl")}"></div></div>
+<div class="cols"><div><label>Losowa przerwa między zapytaniami - min (s)</label><input type="text" name="jitter_min" value="${esc(jit[0])}"></div>
+<div><label>Losowa przerwa - max (s)</label><input type="text" name="jitter_max" value="${esc(jit[1])}"></div></div>
+<div class="cols"><div><label>Timeout zapytania (s)</label><input type="text" name="request_timeout" value="${val("request_timeout", 20)}"></div>
+<div><label>Sortowanie Allegro</label><input type="text" name="allegro_sort" value="${val("allegro_sort", "-startTime")}"></div></div>
+<label class="inline" style="margin-top:12px"><input type="checkbox" name="seed_new_filters"${s.seed_new_filters === false ? "" : " checked"}> Nowy filtr najpierw tylko zasiewa bazę (bez maili ze starymi ofertami)</label>
+<div style="margin-top:14px"><button class="btn primary">Zapisz ustawienia</button></div></form>
+<div class="card small muted">Częstotliwość sprawdzania ustawia harmonogram w pliku <code>.github/workflows/flipradar.yml</code> (linia <code>cron</code>). Dane logowania do e-maila i Allegro są w GitHub Secrets i nie są dostępne z panelu.</div>`;
+}
+
+/* ---------- routing ---------- */
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+
+async function route() {
+  const h = location.hash.replace(/^#/, "") || "/";
+  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("on", a.dataset.r === h || (a.dataset.r === "/filters" && h.startsWith("/filters"))));
+  const app = $("#app");
+  if (h === "/setup" || !store.repo || !store.token) { app.innerHTML = takeFlash() + viewSetup(); return; }
+  app.innerHTML = '<p class="muted">Ładowanie...</p>';
+  try {
+    let body;
+    let m;
+    if (h === "/") body = await viewDashboard();
+    else if (h === "/filters") body = await viewFilters();
+    else if (h === "/filters/new") body = await viewFilterForm(null);
+    else if ((m = h.match(/^\/filters\/(\d+)$/))) body = await viewFilterForm(Number(m[1]));
+    else if (h === "/offers") body = await viewOffers();
+    else if (h === "/runs") body = await viewRuns();
+    else if (h === "/settings") body = await viewSettings();
+    else body = '<div class="flash err">Nie znaleziono strony.</div>';
+    app.innerHTML = takeFlash() + body;
+  } catch (e) {
+    app.innerHTML = `<div class="flash err">${esc(e.message)}</div><div class="row"><button class="btn" data-action="reload">Spróbuj ponownie</button><a class="btn" href="#/setup">Ustawienia połączenia</a></div>`;
+  }
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click", async (ev) => {
+  const el = ev.target.closest("button[data-action]");
+  if (!el) return;
+  const a = el.dataset.action;
+  const i = Number(el.dataset.i);
+  try {
+    if (a === "run-now") {
+      await dispatchRun();
+      flash = { ok: "Uruchomiono sprawdzanie na GitHubie. Wynik pojawi się za 1-3 minuty, wtedy kliknij Odśwież." };
+    } else if (a === "pause") {
+      let paused;
+      await mutateConfig((d) => { d.settings = d.settings || {}; d.settings.paused = !d.settings.paused; paused = d.settings.paused; }, "FlipRadar: pauza przełączona z panelu");
+      flash = { ok: paused ? "Sprawdzanie wstrzymane." : "Sprawdzanie wznowione." };
+    } else if (a === "toggle") {
+      let f;
+      await mutateConfig((d) => { f = d.filters[i]; f.enabled = f.enabled === false; }, "FlipRadar: przełączono filtr z panelu");
+      flash = { ok: `Filtr „${f.name}” ${f.enabled ? "włączony" : "wyłączony"}.` };
+    } else if (a === "delete") {
+      if (!confirm(`Usunąć filtr „${el.dataset.name}”?`)) return;
+      await mutateConfig((d) => { d.filters.splice(i, 1); }, "FlipRadar: usunięto filtr z panelu");
+      flash = { ok: `Usunięto filtr „${el.dataset.name}”.` };
+    } else if (a === "disconnect") {
+      store.clear();
+      flash = { ok: "Rozłączono, token usunięty z przeglądarki." };
+    }
+  } catch (e) {
+    flash = { err: e.message };
+  }
+  route();
+});
+
+document.addEventListener("change", (ev) => {
+  const el = ev.target.closest("select[data-action='offers-filter']");
+  if (!el) return;
+  offerFilter[el.dataset.key] = el.value;
+  route();
+});
+
+const formHandlers = {
+  async setup(fd) {
+    const repo = (fd.get("repo") || "").trim();
+    const token = (fd.get("token") || "").trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error("Repozytorium podaj jako właściciel/nazwa, np. jan-kowalski/flipradar.");
+    if (!token) throw new Error("Wklej token.");
+    store.set(repo, token);
+    defaultBranch = null;
+    try { await getDefaultBranch(); await loadConfig(); } catch (e) { store.clear(); throw e; }
+    flash = { ok: "Połączono." };
+    go("#/");
+  },
+  async filter(fd, form) {
+    const filter = filterFromForm(fd);
+    const idx = form.dataset.i === "" ? null : Number(form.dataset.i);
+    await mutateConfig((d) => {
+      d.filters = d.filters || [];
+      if (d.filters.some((f, j) => f.name === filter.name && j !== idx)) throw new Error(`Filtr o nazwie "${filter.name}" już istnieje.`);
+      if (idx === null) d.filters.push(filter);
+      else if (d.filters[idx]) d.filters[idx] = filter;
+      else throw new Error("Taki filtr już nie istnieje. Odśwież stronę.");
+    }, `FlipRadar: zapisano filtr "${filter.name}" z panelu`);
+    flash = { ok: `Zapisano filtr „${filter.name}”.` };
+    go("#/filters");
+  },
+  async settings(fd) {
+    const jmin = num(fd.get("jitter_min"), "Minimalna przerwa");
+    const jmax = num(fd.get("jitter_max"), "Maksymalna przerwa");
+    if (jmin === null || jmax === null || jmin > jmax) throw new Error("Losowa przerwa: podaj obie wartości, minimum nie może przekraczać maksimum.");
+    const timeout = num(fd.get("request_timeout"), "Timeout");
+    if (!timeout || timeout < 3) throw new Error("Timeout musi wynosić co najmniej 3 sekundy.");
+    const prefix = (fd.get("subject_prefix") || "").trim();
+    if (!prefix) throw new Error("Prefiks tematu nie może być pusty.");
+    const domain = (fd.get("vinted_domain") || "").trim().toLowerCase() || "vinted.pl";
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain)) throw new Error("Domena Vinted ma niepoprawny format (np. vinted.pl).");
+    await mutateConfig((d) => {
+      d.settings = Object.assign(d.settings || {}, {
+        subject_prefix: prefix, vinted_domain: domain, jitter_seconds: [jmin, jmax], request_timeout: timeout,
+        allegro_sort: (fd.get("allegro_sort") || "").trim() || "-startTime", seed_new_filters: fd.has("seed_new_filters"),
+      });
+    }, "FlipRadar: zmieniono ustawienia z panelu");
+    flash = { ok: "Zapisano ustawienia." };
+    go("#/settings");
+  },
+};
+
+document.addEventListener("submit", async (ev) => {
+  const form = ev.target.closest("form[data-form]");
+  if (!form) return;
+  ev.preventDefault();
+  const btn = form.querySelector("button:not([type=button])");
+  if (btn) btn.disabled = true;
+  try {
+    await formHandlers[form.dataset.form](new FormData(form), form);
+  } catch (e) {
+    const box = form.querySelector(".formerr");
+    box.innerHTML = `<div class="flash err">${esc(e.message)}</div>`;
+    box.scrollIntoView({ block: "nearest" });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
